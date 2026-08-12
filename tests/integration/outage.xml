@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>Math Render Outage Integration</title>
+    <link>http://fixture:8080/</link>
+    <description>FreshRSS renderer outage fixture</description>
+    <item>
+      <title>Outage formula</title>
+      <link>http://fixture:8080/outage</link>
+      <guid isPermaLink="false">math-render-outage-1</guid>
+      <pubDate>Wed, 12 Aug 2026 10:01:00 GMT</pubDate>
+      <content:encoded><![CDATA[
+        <p>Formula while renderer is unavailable:</p>
+        <div class="latex-rendered" data-component-name="LatexBlockToDOM" data-attrs="{&quot;persistentExpression&quot;:&quot;P(m \\text{ beats } m') = \\frac{1}{1 + e^{\\xi_{m'} - \\xi_m}}&quot;}"></div>
+      ]]></content:encoded>
+    </item>
+  </channel>
+</rss>
+

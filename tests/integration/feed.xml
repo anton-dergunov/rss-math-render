@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>Math Render Integration</title>
+    <link>http://fixture:8080/</link>
+    <description>FreshRSS math integration fixture</description>
+    <item>
+      <title>Reference formulas</title>
+      <link>http://fixture:8080/reference</link>
+      <guid isPermaLink="false">math-render-reference-1</guid>
+      <pubDate>Wed, 12 Aug 2026 10:00:00 GMT</pubDate>
+      <content:encoded><![CDATA[
+        <p>First formula:</p>
+        <div class="latex-rendered" data-component-name="LatexBlockToDOM" data-attrs="{&quot;persistentExpression&quot;:&quot;P(m \\text{ beats } m') =\n\\frac{1}{1 + e^{\\xi_{m'} - \\xi_m}}&quot;}"></div>
+        <p>Second formula:</p>
+        <div class="latex-rendered" data-component-name="LatexBlockToDOM" data-attrs="{&quot;persistentExpression&quot;:&quot;\\mathrm{rank}(m) = 1 + \\sum_{m' \\in [M]} \\mathbf{1}\\{\\xi_{m'} &gt; \\xi_m\\}&quot;}"></div>
+      ]]></content:encoded>
+    </item>
+  </channel>
+</rss>
+

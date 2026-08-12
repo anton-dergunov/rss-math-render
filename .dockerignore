@@ -1,0 +1,6 @@
+.git
+.gitignore
+browser-tests
+renderer/node_modules
+test-results
+

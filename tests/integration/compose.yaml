@@ -1,0 +1,51 @@
+services:
+  freshrss:
+    build:
+      context: ../..
+      dockerfile: tests/integration/FreshRSS.Dockerfile
+    environment:
+      TZ: UTC
+      CRON_MIN: ""
+      MATH_RENDERER_URL: http://renderer:3000
+      FRESHRSS_INSTALL: |-
+        --api-enabled
+        --base-url http://freshrss
+        --db-type sqlite
+        --default-user anton
+        --language en
+      FRESHRSS_USER: |-
+        --api-password integration-api-password
+        --email test@example.invalid
+        --language en
+        --password integration-web-password
+        --user anton
+    volumes:
+      - freshrss-data:/var/www/FreshRSS/data
+    ports:
+      - "127.0.0.1:18080:80"
+    depends_on:
+      renderer:
+        condition: service_healthy
+      fixture:
+        condition: service_started
+
+  renderer:
+    build:
+      context: ../../renderer
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,noexec,nosuid,nodev
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+  fixture:
+    image: node:22-alpine
+    working_dir: /fixtures
+    command: ["node", "fixture-server.mjs"]
+    volumes:
+      - ./:/fixtures:ro
+
+volumes:
+  freshrss-data:

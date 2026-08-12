@@ -1,0 +1,9 @@
+{
+  "name": "Math Render",
+  "author": "Anton Dergunov",
+  "description": "Recovers TeX from feed placeholders and renders it to native MathML for FreshRSS API clients.",
+  "version": "1.0.0",
+  "entrypoint": "MathRender",
+  "type": "user"
+}
+
