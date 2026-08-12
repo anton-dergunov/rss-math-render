@@ -33,19 +33,112 @@ If the renderer is unavailable, a blank placeholder becomes visible delimited Te
 The included `compose.example.yaml` mirrors the existing design: FreshRSS stays bound to `127.0.0.1:8080`, while Tailscale Serve remains the only remote entry point. The renderer has no published host port.
 
 1. Pin FreshRSS to `freshrss/freshrss:1.29.1` while validating the extension. Back up the existing FreshRSS data directory using the normal NAS procedure.
-2. Copy `xExtension-MathRender` into the directory mounted as `/var/www/FreshRSS/extensions`. With the described layout, the resulting host path is:
-
-   ```text
-   /volume1/docker/freshrss/extensions/xExtension-MathRender
-   ```
-
-3. Copy `renderer/` next to the Compose file as `math-renderer/`.
-4. Merge the `math-renderer` service and `MATH_RENDERER_URL` from `compose.example.yaml` into the existing Compose file. Keep the existing FreshRSS volumes and Tailscale configuration. FreshRSS is deliberately not startup-gated on renderer health: if the sidecar is down, feeds and APIs must still start and use visible-TeX fallback.
-5. Build and start the services from the FreshRSS Compose directory:
+2. Copy the extension into the host directory mounted as `/var/www/FreshRSS/extensions`. The commands below use `nas` as the SSH host alias and the described Synology layout. Run them from the repository root on the workstation. The two-stage copy is intentional: it works when the Compose directory is writable only by `root`.
 
    ```sh
-   docker compose build math-renderer
-   docker compose up -d
+   cd /Users/anton/projects/tools/rss-math-render
+
+   # Confirm that the mounted extensions directory exists.
+   ssh nas 'test -d /volume1/docker/freshrss/extensions && echo "extensions directory exists"'
+
+   # Upload to the NAS user's home directory.
+   rsync -av --progress -e ssh \
+     ./xExtension-MathRender/ \
+     nas:~/xExtension-MathRender/
+
+   # Install it into the FreshRSS extensions directory as root.
+   ssh -t nas 'sudo mkdir -p /volume1/docker/freshrss/extensions/xExtension-MathRender && \
+     sudo chmod 755 /volume1/docker/freshrss/extensions/xExtension-MathRender && \
+     sudo rsync -a ~/xExtension-MathRender/ /volume1/docker/freshrss/extensions/xExtension-MathRender/'
+
+   # Confirm the extension manifest is in the expected location.
+   ssh nas 'test -f /volume1/docker/freshrss/extensions/xExtension-MathRender/metadata.json && \
+     echo "Math Render extension uploaded successfully"'
+   ```
+
+   The resulting host path must be:
+
+   ```text
+   /volume1/docker/freshrss/extensions/xExtension-MathRender/metadata.json
+   ```
+
+   The extension directory must be traversable by the FreshRSS container. A mode of `755` on the extension directory, `755` on its `lib/` and `tests/` directories, and `644` on its files is sufficient. Ownership by `root` is acceptable when FreshRSS only needs to read the extension.
+
+3. Copy the renderer next to the Compose file as `math-renderer/`. With the described layout, the Compose file is `/volume1/docker/freshrss/compose.yaml` and the build context must be `/volume1/docker/freshrss/math-renderer`.
+
+   ```sh
+   rsync -av --progress \
+     --exclude node_modules \
+     --exclude server.test.mjs \
+     -e ssh \
+     ./renderer/ \
+     nas:~/math-renderer/
+
+   ssh -t nas 'sudo mkdir -p /volume1/docker/freshrss/math-renderer && \
+     sudo rsync -a ~/math-renderer/ /volume1/docker/freshrss/math-renderer/'
+
+   ssh nas 'test -f /volume1/docker/freshrss/math-renderer/Dockerfile && \
+     echo "Math renderer uploaded successfully"'
+   ```
+
+4. Back up and edit the existing Compose file on the NAS. Preserve the existing FreshRSS volumes, ports, image settings, and Tailscale configuration. Do not publish a host port for `math-renderer`.
+
+   ```sh
+   ssh -t nas 'sudo cp -p /volume1/docker/freshrss/compose.yaml \
+     /volume1/docker/freshrss/compose.yaml.before-math-render'
+   ssh -t nas 'sudo vi /volume1/docker/freshrss/compose.yaml'
+   ```
+
+   Add this entry under the existing `freshrss.environment` mapping:
+
+   ```yaml
+      MATH_RENDERER_URL: http://math-renderer:3000
+   ```
+
+   Add this service at the same indentation level as `freshrss`:
+
+   ```yaml
+     math-renderer:
+       build:
+         context: ./math-renderer
+       restart: unless-stopped
+       read_only: true
+       tmpfs:
+         - /tmp:size=16m,noexec,nosuid,nodev
+       cap_drop:
+         - ALL
+       security_opt:
+         - no-new-privileges:true
+       expose:
+         - "3000"
+       healthcheck:
+         test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+         interval: 30s
+         timeout: 3s
+         start_period: 5s
+         retries: 3
+   ```
+
+   FreshRSS is deliberately not startup-gated on renderer health. If the sidecar is down, FreshRSS must still start and use visible-TeX fallback.
+
+5. Validate, build, and start the services from the FreshRSS Compose directory. On Synology, run these commands as `root`, or prefix the Docker commands with `sudo` when using a non-root SSH account.
+
+   ```sh
+   ssh -t nas 'cd /volume1/docker/freshrss && \
+     docker compose config >/dev/null && echo "Compose configuration is valid"'
+
+   ssh -t nas 'cd /volume1/docker/freshrss && \
+     docker compose build math-renderer'
+
+   ssh -t nas 'cd /volume1/docker/freshrss && \
+     docker compose up -d'
+
+   ssh -t nas 'cd /volume1/docker/freshrss && \
+     docker compose ps'
+
+   ssh -t nas 'cd /volume1/docker/freshrss && \
+     docker compose exec -T math-renderer \
+     node -e "fetch(\"http://127.0.0.1:3000/healthz\").then(async r=>{console.log(await r.text());process.exit(r.ok?0:1)}).catch(e=>{console.error(e);process.exit(1)})"'
    ```
 
 6. In FreshRSS, open **Configuration → Extensions** as user `anton` and enable **Math Render**. It is a user extension, so enabling it for another account is an explicit choice.
